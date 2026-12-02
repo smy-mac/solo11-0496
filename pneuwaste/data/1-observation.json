@@ -1,0 +1,375 @@
+{
+  "name": "迟到观察、范围复检与在途隔离",
+  "setup": [
+    {
+      "id": "设施-分离",
+      "kind": "separator",
+      "object": "分离器",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "name": "青苇模拟站"
+      }
+    },
+    {
+      "id": "设施-压实",
+      "kind": "press",
+      "object": "压实机",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器"
+      }
+    },
+    {
+      "id": "设施-隔离",
+      "kind": "stage",
+      "object": "隔离位",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器",
+        "mode": "隔离",
+        "capacity": 5
+      }
+    },
+    {
+      "id": "观察-仓",
+      "kind": "bunker",
+      "object": "观察-仓",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "category": "纸类",
+        "capacity": 10
+      }
+    },
+    {
+      "id": "观察-口",
+      "kind": "port",
+      "object": "观察-口",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "bunker": "观察-仓",
+        "opening": "投料到位"
+      }
+    },
+    {
+      "id": "观察-段1",
+      "kind": "segment",
+      "object": "观察-段1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "origin": "观察-仓",
+        "target": "观察-节点",
+        "group": "观察-阀组1",
+        "expected": "开启",
+        "actual": "开启"
+      }
+    },
+    {
+      "id": "观察-段2",
+      "kind": "segment",
+      "object": "观察-段2",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "origin": "观察-节点",
+        "target": "分离器",
+        "group": "观察-阀组2",
+        "expected": "开启",
+        "actual": "开启"
+      }
+    },
+    {
+      "id": "观察-风机",
+      "kind": "fan",
+      "object": "观察-风机",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "state": "就绪"
+      }
+    },
+    {
+      "id": "观察-暂存",
+      "kind": "stage",
+      "object": "观察-暂存",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器",
+        "mode": "正常",
+        "category": "纸类",
+        "capacity": 20
+      }
+    },
+    {
+      "id": "观察-箱1",
+      "kind": "container",
+      "object": "观察-箱1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "category": "纸类",
+        "capacity": 10
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "观察-投料",
+      "kind": "deposit",
+      "object": "观察-批",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:01:00+08:00",
+      "data": {
+        "port": "观察-口",
+        "category": "纸类",
+        "output": "观察-仓份",
+        "grams": 120,
+        "liters": 10
+      }
+    },
+    {
+      "id": "观察-开仓",
+      "kind": "door",
+      "object": "观察-口",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:02:00+08:00",
+      "data": {
+        "opening": "释放到位"
+      }
+    },
+    {
+      "id": "观察-启动周期",
+      "kind": "start",
+      "object": "观察-周期",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:03:00+08:00",
+      "data": {
+        "bunker": "观察-仓",
+        "path": [
+          "观察-段1",
+          "观察-段2"
+        ],
+        "stage": "观察-暂存",
+        "fan": "观察-风机",
+        "crew": "松组",
+        "reserve": 12
+      }
+    },
+    {
+      "id": "观察-释放周期",
+      "kind": "release",
+      "object": "观察-周期",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:05:00+08:00",
+      "data": {
+        "evidence": "模拟实测-观察-释放周期",
+        "share": "观察-仓份",
+        "output": "观察-管份周期",
+        "batch": "观察-批",
+        "grams": 70,
+        "source_liters": 6,
+        "liters": 5
+      }
+    },
+    {
+      "id": "观察-迟到观察",
+      "kind": "observe",
+      "object": "观察-批",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:04:00+08:00",
+      "data": {
+        "actual_category": "含硬质异物",
+        "evidence": "模拟留样复阅",
+        "order": "观察-隔离单",
+        "ranges": [
+          {
+            "share": "观察-仓份",
+            "scope": "观察-范围-余仓",
+            "contact": "待复检",
+            "descendants": false
+          },
+          {
+            "share": "观察-管份周期",
+            "scope": "观察-范围-已放行",
+            "contact": "混入"
+          }
+        ]
+      }
+    },
+    {
+      "id": "观察-更正为混类",
+      "kind": "correct",
+      "object": "观察-批",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:06:00+08:00",
+      "data": {
+        "category": "混类",
+        "record": "观察-更正1",
+        "reason": "补登记混类声明"
+      }
+    },
+    {
+      "id": "观察-按复检更正",
+      "kind": "correct",
+      "object": "观察-批",
+      "expect": 3,
+      "generation": 1,
+      "at": "2026-04-12T08:07:00+08:00",
+      "data": {
+        "category": "纸类",
+        "record": "观察-更正2",
+        "reason": "仓内留样分类复核"
+      }
+    },
+    {
+      "id": "观察-仓内复检",
+      "kind": "reinspect",
+      "object": "观察-批",
+      "expect": 4,
+      "generation": 1,
+      "at": "2026-04-12T08:08:00+08:00",
+      "data": {
+        "share": "观察-仓份",
+        "scope": "观察-范围-余仓",
+        "record": "观察-复检1",
+        "physically_separate": true,
+        "unmixed": true,
+        "evidence": "模拟独立留仓封条"
+      }
+    },
+    {
+      "id": "观察-管内复检",
+      "kind": "reinspect",
+      "object": "观察-批",
+      "expect": 5,
+      "generation": 1,
+      "at": "2026-04-12T08:09:00+08:00",
+      "data": {
+        "share": "观察-管份周期",
+        "scope": "观察-范围-已放行",
+        "record": "观察-复检2",
+        "physically_separate": true,
+        "unmixed": true,
+        "evidence": "模拟复核已混范围"
+      }
+    },
+    {
+      "id": "观察-通过周期",
+      "kind": "move",
+      "object": "观察-周期",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:10:00+08:00",
+      "data": {
+        "evidence": "模拟实测-观察-通过周期",
+        "share": "观察-管份周期",
+        "output": "观察-末份周期",
+        "batch": "观察-批",
+        "grams": 70,
+        "source_liters": 5,
+        "liters": 4,
+        "target": "观察-段2"
+      }
+    },
+    {
+      "id": "观察-到达周期",
+      "kind": "arrive",
+      "object": "观察-周期",
+      "expect": 3,
+      "generation": 1,
+      "at": "2026-04-12T08:11:00+08:00",
+      "data": {
+        "evidence": "模拟实测-观察-到达周期",
+        "share": "观察-末份周期",
+        "output": "观察-站份周期",
+        "batch": "观察-批",
+        "grams": 70,
+        "source_liters": 4,
+        "liters": 7,
+        "separator": "分离器",
+        "category": "混类",
+        "receipt": "观察-接收周期"
+      }
+    },
+    {
+      "id": "观察-结案周期",
+      "kind": "finish",
+      "object": "观察-周期",
+      "expect": 4,
+      "generation": 1,
+      "at": "2026-04-12T08:12:00+08:00",
+      "data": {}
+    },
+    {
+      "id": "观察-启动再周期",
+      "kind": "start",
+      "object": "观察-再周期",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:13:00+08:00",
+      "data": {
+        "bunker": "观察-仓",
+        "path": [
+          "观察-段1",
+          "观察-段2"
+        ],
+        "stage": "观察-暂存",
+        "fan": "观察-风机",
+        "crew": "松组",
+        "reserve": 1
+      }
+    },
+    {
+      "id": "观察-增设隔离",
+      "kind": "stage",
+      "object": "观察-隔离增补",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:14:00+08:00",
+      "data": {
+        "separator": "分离器",
+        "mode": "隔离",
+        "capacity": 9
+      }
+    },
+    {
+      "id": "观察-隔离转位",
+      "kind": "place_pending",
+      "object": "观察-隔离增补",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:15:00+08:00",
+      "data": {
+        "evidence": "模拟实测-观察-隔离转位",
+        "share": "观察-站份周期",
+        "output": "观察-隔离份",
+        "batch": "观察-批",
+        "grams": 70,
+        "source_liters": 7,
+        "liters": 6
+      }
+    }
+  ]
+}

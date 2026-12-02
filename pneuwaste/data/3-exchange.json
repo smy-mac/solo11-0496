@@ -1,0 +1,577 @@
+{
+  "name": "满载、投料续收、换箱与封存差额",
+  "setup": [
+    {
+      "id": "设施-分离",
+      "kind": "separator",
+      "object": "分离器",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "name": "青苇模拟站"
+      }
+    },
+    {
+      "id": "设施-压实",
+      "kind": "press",
+      "object": "压实机",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器"
+      }
+    },
+    {
+      "id": "设施-隔离",
+      "kind": "stage",
+      "object": "隔离位",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器",
+        "mode": "隔离",
+        "capacity": 5
+      }
+    },
+    {
+      "id": "换箱-仓",
+      "kind": "bunker",
+      "object": "换箱-仓",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "category": "织物类",
+        "capacity": 10
+      }
+    },
+    {
+      "id": "换箱-口",
+      "kind": "port",
+      "object": "换箱-口",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "bunker": "换箱-仓",
+        "opening": "投料到位"
+      }
+    },
+    {
+      "id": "换箱-段1",
+      "kind": "segment",
+      "object": "换箱-段1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "origin": "换箱-仓",
+        "target": "换箱-节点",
+        "group": "换箱-阀组1",
+        "expected": "开启",
+        "actual": "开启"
+      }
+    },
+    {
+      "id": "换箱-段2",
+      "kind": "segment",
+      "object": "换箱-段2",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "origin": "换箱-节点",
+        "target": "分离器",
+        "group": "换箱-阀组2",
+        "expected": "开启",
+        "actual": "开启"
+      }
+    },
+    {
+      "id": "换箱-风机",
+      "kind": "fan",
+      "object": "换箱-风机",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "state": "就绪"
+      }
+    },
+    {
+      "id": "换箱-暂存",
+      "kind": "stage",
+      "object": "换箱-暂存",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器",
+        "mode": "正常",
+        "category": "织物类",
+        "capacity": 10
+      }
+    },
+    {
+      "id": "换箱-箱1",
+      "kind": "container",
+      "object": "换箱-箱1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "category": "织物类",
+        "capacity": 4
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "换箱-投料甲",
+      "kind": "deposit",
+      "object": "换箱-批甲",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:01:00+08:00",
+      "data": {
+        "port": "换箱-口",
+        "category": "织物类",
+        "output": "换箱-仓份甲",
+        "grams": 90,
+        "liters": 8
+      }
+    },
+    {
+      "id": "换箱-开甲",
+      "kind": "door",
+      "object": "换箱-口",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:02:00+08:00",
+      "data": {
+        "opening": "释放到位"
+      }
+    },
+    {
+      "id": "换箱-启动甲",
+      "kind": "start",
+      "object": "换箱-甲",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:03:00+08:00",
+      "data": {
+        "bunker": "换箱-仓",
+        "path": [
+          "换箱-段1",
+          "换箱-段2"
+        ],
+        "stage": "换箱-暂存",
+        "fan": "换箱-风机",
+        "crew": "松组",
+        "reserve": 10
+      }
+    },
+    {
+      "id": "换箱-释放甲",
+      "kind": "release",
+      "object": "换箱-甲",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:04:00+08:00",
+      "data": {
+        "evidence": "模拟实测-换箱-释放甲",
+        "share": "换箱-仓份甲",
+        "output": "换箱-管份甲",
+        "batch": "换箱-批甲",
+        "grams": 90,
+        "source_liters": 8,
+        "liters": 8
+      }
+    },
+    {
+      "id": "换箱-通过甲",
+      "kind": "move",
+      "object": "换箱-甲",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:05:00+08:00",
+      "data": {
+        "evidence": "模拟实测-换箱-通过甲",
+        "share": "换箱-管份甲",
+        "output": "换箱-末份甲",
+        "batch": "换箱-批甲",
+        "grams": 90,
+        "source_liters": 8,
+        "liters": 9,
+        "target": "换箱-段2"
+      }
+    },
+    {
+      "id": "换箱-到达甲",
+      "kind": "arrive",
+      "object": "换箱-甲",
+      "expect": 3,
+      "generation": 1,
+      "at": "2026-04-12T08:06:00+08:00",
+      "data": {
+        "evidence": "模拟实测-换箱-到达甲",
+        "share": "换箱-末份甲",
+        "output": "换箱-站份甲",
+        "batch": "换箱-批甲",
+        "grams": 90,
+        "source_liters": 9,
+        "liters": 10,
+        "separator": "分离器",
+        "category": "织物类",
+        "receipt": "换箱-接收甲"
+      }
+    },
+    {
+      "id": "换箱-结案甲",
+      "kind": "finish",
+      "object": "换箱-甲",
+      "expect": 4,
+      "generation": 1,
+      "at": "2026-04-12T08:07:00+08:00",
+      "data": {}
+    },
+    {
+      "id": "换箱-压成甲",
+      "kind": "compact",
+      "object": "压实机",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:08:00+08:00",
+      "data": {
+        "share": "换箱-站份甲",
+        "record": "换箱-压成甲",
+        "success": true,
+        "liters": 7,
+        "reason": "压实机行程未完成",
+        "evidence": "模拟压实-换箱-压成甲"
+      }
+    },
+    {
+      "id": "换箱-装旧箱",
+      "kind": "load",
+      "object": "换箱-箱1",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:09:00+08:00",
+      "data": {
+        "share": "换箱-站份甲",
+        "output": "换箱-箱份甲",
+        "batch": "换箱-批甲",
+        "liters": 4,
+        "evidence": "模拟装箱-换箱-甲"
+      }
+    },
+    {
+      "id": "换箱-首次称量",
+      "kind": "weigh",
+      "object": "换箱-称重1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:10:00+08:00",
+      "data": {
+        "category": "织物类",
+        "container": "换箱-箱1",
+        "container_generation": 1,
+        "measured_at": "2026-04-12T08:10:00+08:00",
+        "grams": 93,
+        "responsible": "虚构值班甲",
+        "evidence": "模拟称重条1"
+      }
+    },
+    {
+      "id": "换箱-关甲",
+      "kind": "door",
+      "object": "换箱-口",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:11:00+08:00",
+      "data": {
+        "opening": "投料到位"
+      }
+    },
+    {
+      "id": "换箱-投料乙",
+      "kind": "deposit",
+      "object": "换箱-批乙",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:12:00+08:00",
+      "data": {
+        "port": "换箱-口",
+        "category": "织物类",
+        "output": "换箱-仓份乙",
+        "grams": 75,
+        "liters": 7
+      }
+    },
+    {
+      "id": "换箱-开乙",
+      "kind": "door",
+      "object": "换箱-口",
+      "expect": 3,
+      "generation": 1,
+      "at": "2026-04-12T08:13:00+08:00",
+      "data": {
+        "opening": "释放到位"
+      }
+    },
+    {
+      "id": "换箱-启动乙",
+      "kind": "start",
+      "object": "换箱-乙",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:14:00+08:00",
+      "data": {
+        "bunker": "换箱-仓",
+        "path": [
+          "换箱-段1",
+          "换箱-段2"
+        ],
+        "stage": "换箱-暂存",
+        "fan": "换箱-风机",
+        "crew": "松组",
+        "reserve": 10
+      }
+    },
+    {
+      "id": "换箱-释放乙",
+      "kind": "release",
+      "object": "换箱-乙",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:15:00+08:00",
+      "data": {
+        "evidence": "模拟实测-换箱-释放乙",
+        "share": "换箱-仓份乙",
+        "output": "换箱-管份乙",
+        "batch": "换箱-批乙",
+        "grams": 75,
+        "source_liters": 7,
+        "liters": 8
+      }
+    },
+    {
+      "id": "换箱-通过乙",
+      "kind": "move",
+      "object": "换箱-乙",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:16:00+08:00",
+      "data": {
+        "evidence": "模拟实测-换箱-通过乙",
+        "share": "换箱-管份乙",
+        "output": "换箱-末份乙",
+        "batch": "换箱-批乙",
+        "grams": 75,
+        "source_liters": 8,
+        "liters": 9,
+        "target": "换箱-段2"
+      }
+    },
+    {
+      "id": "换箱-到达乙",
+      "kind": "arrive",
+      "object": "换箱-乙",
+      "expect": 3,
+      "generation": 1,
+      "at": "2026-04-12T08:17:00+08:00",
+      "data": {
+        "evidence": "模拟实测-换箱-到达乙",
+        "share": "换箱-末份乙",
+        "output": "换箱-站份乙",
+        "batch": "换箱-批乙",
+        "grams": 75,
+        "source_liters": 9,
+        "liters": 10,
+        "separator": "分离器",
+        "category": "织物类",
+        "receipt": "换箱-接收乙"
+      }
+    },
+    {
+      "id": "换箱-结案乙",
+      "kind": "finish",
+      "object": "换箱-乙",
+      "expect": 4,
+      "generation": 1,
+      "at": "2026-04-12T08:18:00+08:00",
+      "data": {}
+    },
+    {
+      "id": "换箱-压成乙",
+      "kind": "compact",
+      "object": "压实机",
+      "expect": 3,
+      "generation": 1,
+      "at": "2026-04-12T08:19:00+08:00",
+      "data": {
+        "share": "换箱-站份乙",
+        "record": "换箱-压成乙",
+        "success": true,
+        "liters": 10,
+        "reason": "压实机行程未完成",
+        "evidence": "模拟压实-换箱-压成乙"
+      }
+    },
+    {
+      "id": "换箱-关乙",
+      "kind": "door",
+      "object": "换箱-口",
+      "expect": 4,
+      "generation": 1,
+      "at": "2026-04-12T08:20:00+08:00",
+      "data": {
+        "opening": "投料到位"
+      }
+    },
+    {
+      "id": "换箱-投料丙",
+      "kind": "deposit",
+      "object": "换箱-批丙",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:21:00+08:00",
+      "data": {
+        "port": "换箱-口",
+        "category": "织物类",
+        "output": "换箱-仓份丙",
+        "grams": 125,
+        "liters": 10
+      }
+    },
+    {
+      "id": "换箱-投料丁",
+      "kind": "deposit",
+      "object": "换箱-批丁",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:22:00+08:00",
+      "data": {
+        "port": "换箱-口",
+        "category": "织物类",
+        "output": "换箱-仓份丁",
+        "grams": 11,
+        "liters": 1
+      }
+    },
+    {
+      "id": "换箱-满载拒启",
+      "kind": "start",
+      "object": "换箱-丙",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:23:00+08:00",
+      "data": {
+        "bunker": "换箱-仓",
+        "path": [
+          "换箱-段1",
+          "换箱-段2"
+        ],
+        "stage": "换箱-暂存",
+        "fan": "换箱-风机",
+        "crew": "松组",
+        "reserve": 8
+      }
+    },
+    {
+      "id": "换箱-换箱失败",
+      "kind": "swap",
+      "object": "换箱-箱1",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:24:00+08:00",
+      "data": {
+        "new": "换箱-箱1"
+      }
+    },
+    {
+      "id": "换箱-换箱提交",
+      "kind": "swap",
+      "object": "换箱-箱1",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:25:00+08:00",
+      "data": {
+        "new": "换箱-箱2",
+        "load": {
+          "share": "换箱-站份乙",
+          "output": "换箱-箱份乙",
+          "batch": "换箱-批乙",
+          "liters": 2,
+          "evidence": "模拟装箱-换箱-乙"
+        }
+      }
+    },
+    {
+      "id": "换箱-启动丙",
+      "kind": "start",
+      "object": "换箱-丙",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:26:00+08:00",
+      "data": {
+        "bunker": "换箱-仓",
+        "path": [
+          "换箱-段1",
+          "换箱-段2"
+        ],
+        "stage": "换箱-暂存",
+        "fan": "换箱-风机",
+        "crew": "松组",
+        "reserve": 8
+      }
+    },
+    {
+      "id": "换箱-旧箱迟到称量",
+      "kind": "weigh",
+      "object": "换箱-称重2",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:27:00+08:00",
+      "data": {
+        "category": "织物类",
+        "container": "换箱-箱1",
+        "container_generation": 1,
+        "measured_at": "2026-04-12T08:20:00+08:00",
+        "grams": 97,
+        "correction": "换箱-封存差额",
+        "reason": "复核旧箱原始称重条",
+        "responsible": "虚构值班乙",
+        "evidence": "模拟称重条2"
+      }
+    },
+    {
+      "id": "换箱-交界称量",
+      "kind": "weigh",
+      "object": "换箱-称重3",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:28:00+08:00",
+      "data": {
+        "category": "织物类",
+        "measured_at": "2026-04-12T08:25:00+08:00",
+        "grams": 89,
+        "responsible": "虚构值班乙",
+        "evidence": "缺箱代次称重条"
+      }
+    },
+    {
+      "id": "换箱-结案丙",
+      "kind": "finish",
+      "object": "换箱-丙",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:29:00+08:00",
+      "data": {}
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "name": "异物拒收",
+  "setup": [
+    {
+      "id": "投-仓",
+      "kind": "bunker",
+      "object": "投-仓",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "category": "纸类",
+        "capacity": 10
+      }
+    },
+    {
+      "id": "投-口",
+      "kind": "port",
+      "object": "投-口",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "bunker": "投-仓",
+        "opening": "投料到位"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "投-投料",
+      "kind": "deposit",
+      "object": "投-批",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:01:00+08:00",
+      "data": {
+        "port": "投-口",
+        "category": "纸类",
+        "output": "投-仓份",
+        "grams": 110,
+        "liters": 7,
+        "foreign": true
+      }
+    }
+  ]
+}

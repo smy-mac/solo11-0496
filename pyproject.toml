@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pneuwaste"
+version = "1.0.0"
+requires-python = ">=3.11"
+description = "离线城区地下气力垃圾收集作业台"
+
+[tool.setuptools]
+packages = ["pneuwaste"]
+
+[tool.setuptools.package-data]
+pneuwaste = ["migrations/*.sql", "data/*.json"]

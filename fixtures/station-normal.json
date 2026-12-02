@@ -1,0 +1,264 @@
+{
+  "name": "正常接收压实装箱",
+  "setup": [
+    {
+      "id": "设施-分离",
+      "kind": "separator",
+      "object": "分离器",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "name": "青苇模拟站"
+      }
+    },
+    {
+      "id": "设施-压实",
+      "kind": "press",
+      "object": "压实机",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器"
+      }
+    },
+    {
+      "id": "设施-隔离",
+      "kind": "stage",
+      "object": "隔离位",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器",
+        "mode": "隔离",
+        "capacity": 5
+      }
+    },
+    {
+      "id": "站-仓",
+      "kind": "bunker",
+      "object": "站-仓",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "category": "纸类",
+        "capacity": 10
+      }
+    },
+    {
+      "id": "站-口",
+      "kind": "port",
+      "object": "站-口",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "bunker": "站-仓",
+        "opening": "投料到位"
+      }
+    },
+    {
+      "id": "站-段1",
+      "kind": "segment",
+      "object": "站-段1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "origin": "站-仓",
+        "target": "站-节点",
+        "group": "站-阀组1",
+        "expected": "开启",
+        "actual": "开启"
+      }
+    },
+    {
+      "id": "站-段2",
+      "kind": "segment",
+      "object": "站-段2",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "origin": "站-节点",
+        "target": "分离器",
+        "group": "站-阀组2",
+        "expected": "开启",
+        "actual": "开启"
+      }
+    },
+    {
+      "id": "站-风机",
+      "kind": "fan",
+      "object": "站-风机",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "state": "就绪"
+      }
+    },
+    {
+      "id": "站-暂存",
+      "kind": "stage",
+      "object": "站-暂存",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器",
+        "mode": "正常",
+        "category": "纸类",
+        "capacity": 20
+      }
+    },
+    {
+      "id": "站-箱1",
+      "kind": "container",
+      "object": "站-箱1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "category": "纸类",
+        "capacity": 10
+      }
+    },
+    {
+      "id": "站-投料",
+      "kind": "deposit",
+      "object": "站-批",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:01:00+08:00",
+      "data": {
+        "port": "站-口",
+        "category": "纸类",
+        "output": "站-仓份",
+        "grams": 110,
+        "liters": 7
+      }
+    },
+    {
+      "id": "站-开仓",
+      "kind": "door",
+      "object": "站-口",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:02:00+08:00",
+      "data": {
+        "opening": "释放到位"
+      }
+    },
+    {
+      "id": "站-启动周期",
+      "kind": "start",
+      "object": "站-周期",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:03:00+08:00",
+      "data": {
+        "bunker": "站-仓",
+        "path": [
+          "站-段1",
+          "站-段2"
+        ],
+        "stage": "站-暂存",
+        "fan": "站-风机",
+        "crew": "松组",
+        "reserve": 8
+      }
+    },
+    {
+      "id": "站-释放周期",
+      "kind": "release",
+      "object": "站-周期",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:04:00+08:00",
+      "data": {
+        "evidence": "模拟实测-站-释放周期",
+        "share": "站-仓份",
+        "output": "站-管份周期",
+        "batch": "站-批",
+        "grams": 110,
+        "source_liters": 7,
+        "liters": 5
+      }
+    },
+    {
+      "id": "站-通过周期",
+      "kind": "move",
+      "object": "站-周期",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:05:00+08:00",
+      "data": {
+        "evidence": "模拟实测-站-通过周期",
+        "share": "站-管份周期",
+        "output": "站-末份周期",
+        "batch": "站-批",
+        "grams": 110,
+        "source_liters": 5,
+        "liters": 4,
+        "target": "站-段2"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "站-到达周期",
+      "kind": "arrive",
+      "object": "站-周期",
+      "expect": 3,
+      "generation": 1,
+      "at": "2026-04-12T08:06:00+08:00",
+      "data": {
+        "evidence": "模拟实测-站-到达周期",
+        "share": "站-末份周期",
+        "output": "站-站份周期",
+        "batch": "站-批",
+        "grams": 110,
+        "source_liters": 4,
+        "liters": 6,
+        "separator": "分离器",
+        "category": "纸类",
+        "receipt": "站-接收周期"
+      }
+    },
+    {
+      "id": "站-压成周期",
+      "kind": "compact",
+      "object": "压实机",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:07:00+08:00",
+      "data": {
+        "share": "站-站份周期",
+        "record": "站-压成周期",
+        "success": true,
+        "liters": 3,
+        "reason": "压实机行程未完成",
+        "evidence": "模拟压实-站-压成周期"
+      }
+    },
+    {
+      "id": "站-装箱",
+      "kind": "load",
+      "object": "站-箱1",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:08:00+08:00",
+      "data": {
+        "share": "站-站份周期",
+        "output": "站-箱份周期",
+        "batch": "站-批",
+        "liters": 2,
+        "evidence": "模拟装箱-站-周期"
+      }
+    }
+  ]
+}

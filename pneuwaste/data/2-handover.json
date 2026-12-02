@@ -1,0 +1,423 @@
+{
+  "name": "堵塞、跨班清管、原子续送和全链守恒",
+  "setup": [
+    {
+      "id": "设施-分离",
+      "kind": "separator",
+      "object": "分离器",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "name": "青苇模拟站"
+      }
+    },
+    {
+      "id": "设施-压实",
+      "kind": "press",
+      "object": "压实机",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器"
+      }
+    },
+    {
+      "id": "设施-隔离",
+      "kind": "stage",
+      "object": "隔离位",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器",
+        "mode": "隔离",
+        "capacity": 5
+      }
+    },
+    {
+      "id": "接班-仓",
+      "kind": "bunker",
+      "object": "接班-仓",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "category": "玻璃类",
+        "capacity": 10
+      }
+    },
+    {
+      "id": "接班-口",
+      "kind": "port",
+      "object": "接班-口",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "bunker": "接班-仓",
+        "opening": "投料到位"
+      }
+    },
+    {
+      "id": "接班-段1",
+      "kind": "segment",
+      "object": "接班-段1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "origin": "接班-仓",
+        "target": "接班-节点",
+        "group": "接班-阀组1",
+        "expected": "开启",
+        "actual": "开启"
+      }
+    },
+    {
+      "id": "接班-段2",
+      "kind": "segment",
+      "object": "接班-段2",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "origin": "接班-节点",
+        "target": "分离器",
+        "group": "接班-阀组2",
+        "expected": "开启",
+        "actual": "开启"
+      }
+    },
+    {
+      "id": "接班-风机",
+      "kind": "fan",
+      "object": "接班-风机",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "state": "就绪"
+      }
+    },
+    {
+      "id": "接班-暂存",
+      "kind": "stage",
+      "object": "接班-暂存",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "separator": "分离器",
+        "mode": "正常",
+        "category": "玻璃类",
+        "capacity": 20
+      }
+    },
+    {
+      "id": "接班-箱1",
+      "kind": "container",
+      "object": "接班-箱1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "category": "玻璃类",
+        "capacity": 10
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "接班-投料",
+      "kind": "deposit",
+      "object": "接班-批",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:01:00+08:00",
+      "data": {
+        "port": "接班-口",
+        "category": "玻璃类",
+        "output": "接班-仓份",
+        "grams": 100,
+        "liters": 10
+      }
+    },
+    {
+      "id": "接班-开仓",
+      "kind": "door",
+      "object": "接班-口",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:02:00+08:00",
+      "data": {
+        "opening": "释放到位"
+      }
+    },
+    {
+      "id": "接班-启动周期",
+      "kind": "start",
+      "object": "接班-周期",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:03:00+08:00",
+      "data": {
+        "bunker": "接班-仓",
+        "path": [
+          "接班-段1",
+          "接班-段2"
+        ],
+        "stage": "接班-暂存",
+        "fan": "接班-风机",
+        "crew": "松组",
+        "reserve": 14
+      }
+    },
+    {
+      "id": "接班-释放周期",
+      "kind": "release",
+      "object": "接班-周期",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:04:00+08:00",
+      "data": {
+        "evidence": "模拟实测-接班-释放周期",
+        "share": "接班-仓份",
+        "output": "接班-管份周期",
+        "batch": "接班-批",
+        "grams": 80,
+        "source_liters": 8,
+        "liters": 8
+      }
+    },
+    {
+      "id": "接班-通过周期",
+      "kind": "move",
+      "object": "接班-周期",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:05:00+08:00",
+      "data": {
+        "evidence": "模拟实测-接班-通过周期",
+        "share": "接班-管份周期",
+        "output": "接班-末份周期",
+        "batch": "接班-批",
+        "grams": 30,
+        "source_liters": 3,
+        "liters": 4,
+        "target": "接班-段2"
+      }
+    },
+    {
+      "id": "接班-到达周期",
+      "kind": "arrive",
+      "object": "接班-周期",
+      "expect": 3,
+      "generation": 1,
+      "at": "2026-04-12T08:06:00+08:00",
+      "data": {
+        "evidence": "模拟实测-接班-到达周期",
+        "share": "接班-末份周期",
+        "output": "接班-站份周期",
+        "batch": "接班-批",
+        "grams": 30,
+        "source_liters": 4,
+        "liters": 5,
+        "separator": "分离器",
+        "category": "玻璃类",
+        "receipt": "接班-接收周期"
+      }
+    },
+    {
+      "id": "接班-压成周期",
+      "kind": "compact",
+      "object": "压实机",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:07:00+08:00",
+      "data": {
+        "share": "接班-站份周期",
+        "record": "接班-压成周期",
+        "success": true,
+        "liters": 3,
+        "reason": "压实机行程未完成",
+        "evidence": "模拟压实-接班-压成周期"
+      }
+    },
+    {
+      "id": "接班-装箱",
+      "kind": "load",
+      "object": "接班-箱1",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:08:00+08:00",
+      "data": {
+        "share": "接班-站份周期",
+        "output": "接班-箱份周期",
+        "batch": "接班-批",
+        "liters": 2,
+        "evidence": "模拟装箱-接班-周期"
+      }
+    },
+    {
+      "id": "接班-停机",
+      "kind": "fan",
+      "object": "接班-风机",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:09:00+08:00",
+      "data": {
+        "state": "中断"
+      }
+    },
+    {
+      "id": "接班-堵塞",
+      "kind": "interrupt",
+      "object": "接班-周期",
+      "expect": 4,
+      "generation": 1,
+      "at": "2026-04-12T08:10:00+08:00",
+      "data": {
+        "reason": "堵塞",
+        "segment": "接班-段1",
+        "evidence": "模拟末次定位读数"
+      }
+    },
+    {
+      "id": "接班-清管",
+      "kind": "clean",
+      "object": "接班-周期",
+      "expect": 5,
+      "generation": 1,
+      "at": "2026-04-12T08:11:00+08:00",
+      "data": {
+        "evidence": "模拟实测-接班-清管",
+        "share": "接班-管份周期",
+        "output": "接班-回收份",
+        "batch": "接班-批",
+        "grams": 20,
+        "source_liters": 2,
+        "liters": 4,
+        "order": "接班-清管单",
+        "crew": "苇组"
+      }
+    },
+    {
+      "id": "接班-迟到续送",
+      "kind": "resume",
+      "object": "接班-周期",
+      "expect": 5,
+      "generation": 1,
+      "at": "2026-04-12T08:10:00+08:00",
+      "data": {
+        "evidence": "模拟实测-接班-迟到续送",
+        "share": "接班-管份周期",
+        "output": "接班-旧班末份",
+        "batch": "接班-批",
+        "grams": 30,
+        "source_liters": 3,
+        "liters": 3,
+        "target": "接班-段2",
+        "crew": "松组"
+      }
+    },
+    {
+      "id": "接班-复机",
+      "kind": "fan",
+      "object": "接班-风机",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:12:00+08:00",
+      "data": {
+        "state": "就绪"
+      }
+    },
+    {
+      "id": "接班-恢复续送",
+      "kind": "resume",
+      "object": "接班-周期",
+      "expect": 6,
+      "generation": 1,
+      "at": "2026-04-12T08:13:00+08:00",
+      "data": {
+        "evidence": "模拟实测-接班-恢复续送",
+        "share": "接班-管份周期",
+        "output": "接班-接班末份",
+        "batch": "接班-批",
+        "grams": 30,
+        "source_liters": 3,
+        "liters": 3,
+        "target": "接班-段2",
+        "crew": "苇组"
+      }
+    },
+    {
+      "id": "接班-到达周期二",
+      "kind": "arrive",
+      "object": "接班-周期",
+      "expect": 7,
+      "generation": 1,
+      "at": "2026-04-12T08:14:00+08:00",
+      "data": {
+        "evidence": "模拟实测-接班-到达周期二",
+        "share": "接班-接班末份",
+        "output": "接班-站份周期二",
+        "batch": "接班-批",
+        "grams": 30,
+        "source_liters": 3,
+        "liters": 4,
+        "separator": "分离器",
+        "category": "玻璃类",
+        "receipt": "接班-接收周期二"
+      }
+    },
+    {
+      "id": "接班-结案周期",
+      "kind": "finish",
+      "object": "接班-周期",
+      "expect": 8,
+      "generation": 1,
+      "at": "2026-04-12T08:15:00+08:00",
+      "data": {}
+    },
+    {
+      "id": "接班-释放周期",
+      "kind": "release",
+      "object": "接班-周期",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:04:00+08:00",
+      "data": {
+        "evidence": "模拟实测-接班-释放周期",
+        "share": "接班-仓份",
+        "output": "接班-管份周期",
+        "batch": "接班-批",
+        "grams": 80,
+        "source_liters": 8,
+        "liters": 8
+      }
+    },
+    {
+      "id": "接班-到达周期",
+      "kind": "arrive",
+      "object": "接班-周期",
+      "expect": 3,
+      "generation": 1,
+      "at": "2026-04-12T08:06:00+08:00",
+      "data": {
+        "evidence": "模拟实测-接班-到达周期",
+        "share": "接班-末份周期",
+        "output": "接班-站份周期",
+        "batch": "接班-批",
+        "grams": 30,
+        "source_liters": 4,
+        "liters": 5,
+        "separator": "分离器",
+        "category": "玻璃类",
+        "receipt": "接班-接收周期"
+      }
+    }
+  ],
+  "simulate_failure": "接班-恢复续送"
+}
