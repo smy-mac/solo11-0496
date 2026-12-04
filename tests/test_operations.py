@@ -39,6 +39,56 @@ def index(rows, key='id'):
     return {row[key]: row for row in rows}
 
 
+def handover_events():
+    """24 升暂存位四袋各 6 升，合压总 12 升，补测甲乙 7、乙丙 6，乙单袋 0 升被退，乙装箱实测 2 升。"""
+    events = [
+        event('交-分离', 'separator', '交-分离器', name='交接演练站'),
+        event('交-压实', 'press', '交-压实机', separator='交-分离器'),
+        event('交-隔离位', 'stage', '交-隔离位', separator='交-分离器', mode='隔离', capacity=5),
+        event('交-暂存位', 'stage', '交-暂存', separator='交-分离器', mode='正常', category='纸类', capacity=24),
+        event('交-箱', 'container', '交-箱', category='纸类', capacity=10),
+        event('交-仓', 'bunker', '交-仓', category='纸类', capacity=30),
+        event('交-口', 'port', '交-口', bunker='交-仓', opening='投料到位'),
+        event('交-段1', 'segment', '交-段1', origin='交-仓', target='交-节点',
+              group='交-阀组1', expected='开启', actual='开启'),
+        event('交-段2', 'segment', '交-段2', origin='交-节点', target='交-分离器',
+              group='交-阀组2', expected='开启', actual='开启'),
+        event('交-风机', 'fan', '交-风机', state='就绪'),
+    ]
+    for bag in '甲乙丙丁':
+        events.append(event(f'交-投料{bag}', 'deposit', f'交-批{bag}', port='交-口', category='纸类',
+                            output=f'交-仓份{bag}', grams=60, liters=6))
+    events.append(event('交-开仓', 'door', '交-口', 1, opening='释放到位'))
+    events.append(event('交-启动', 'start', '交-周期', bunker='交-仓', path=['交-段1', '交-段2'],
+                        stage='交-暂存', fan='交-风机', crew='松组', reserve=24))
+    version = 1
+    for bag in '甲乙丙丁':
+        events.append(event(f'交-释放{bag}', 'release', '交-周期', version, evidence=f'实测-释放{bag}',
+                            share=f'交-仓份{bag}', output=f'交-管份{bag}', batch=f'交-批{bag}',
+                            grams=60, source_liters=6, liters=6))
+        events.append(event(f'交-通过{bag}', 'move', '交-周期', version + 1, evidence=f'实测-通过{bag}',
+                            share=f'交-管份{bag}', output=f'交-末份{bag}', batch=f'交-批{bag}',
+                            grams=60, source_liters=6, liters=6, target='交-段2'))
+        events.append(event(f'交-到达{bag}', 'arrive', '交-周期', version + 2, evidence=f'实测-到达{bag}',
+                            share=f'交-末份{bag}', output=f'交-站份{bag}', batch=f'交-批{bag}',
+                            grams=60, source_liters=6, liters=6, separator='交-分离器',
+                            category='纸类', receipt=f'交-接收{bag}'))
+        version += 3
+    events.append(event('交-结案', 'finish', '交-周期', version))
+    events.append(event('交-合压', 'co_compact', '交-压实机', 1,
+                        shares=[f'交-站份{bag}' for bag in '甲乙丙丁'],
+                        record='交-合压1', liters=12, evidence='合压凭证-1'))
+    events.append(event('交-补测甲乙', 'co_reading', '交-合压1', 1,
+                        shares=['交-站份甲', '交-站份乙'], liters=7, evidence='容积仪-甲乙'))
+    events.append(event('交-补测乙丙', 'co_reading', '交-合压1', 2,
+                        shares=['交-站份乙', '交-站份丙'], liters=6, evidence='容积仪-乙丙'))
+    events.append(event('交-补测乙零', 'co_reading', '交-合压1', 3,
+                        shares=['交-站份乙'], liters=0, evidence='容积仪-乙'))
+    events.append(event('交-装乙', 'load', '交-箱', 1, share='交-站份乙', output='交-箱份乙',
+                        batch='交-批乙', liters=2, evidence='装箱实测-乙'))
+    return events
+
+
 class Operations(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -329,6 +379,176 @@ class Operations(unittest.TestCase):
             self.assertEqual((correction['responsible'], correction['seal_evidence']), ('虚构值班乙', '换箱-换箱提交'))
             self.assertEqual(index(snapshot['对象'])['换箱-称重3']['state'], '待核')
             self.assertConserved(snapshot)
+            self.assertTrue(store.audit()['ok'])
+
+    def test_group_compaction_handover_joint_inference_and_replay(self):
+        events = handover_events()
+        with Store(self.path) as store:
+            receipts = index([store.apply(item) for item in events])
+            compact = receipts['交-合压']
+            self.assertTrue(compact['ok'])
+            self.assertEqual((compact['liters'], compact['occupancy'], compact['allowance']), (12, 12, 12))
+            self.assertTrue(receipts['交-补测甲乙']['ok'])
+            self.assertTrue(receipts['交-补测乙丙']['ok'])
+            rejected = receipts['交-补测乙零']
+            self.assertFalse(rejected['ok'])
+            self.assertIn('无法同时成立', rejected['reason'])
+            self.assertIn('交-站份丁', rejected['reason'])
+            loaded = receipts['交-装乙']
+            self.assertTrue(loaded['ok'])
+            self.assertEqual((loaded['grams'], loaded['liters'], loaded['compaction']), (60, 2, '交-合压1'))
+            # 联合推算：乙至少占 1 升，余料保留 11 升，合格的 13 升周期可以开办
+            self.assertEqual((loaded['occupancy'], loaded['allowance']), (11, 13))
+            duplicate = store.apply(event('交-装乙二', 'load', '交-箱', 2, share='交-站份乙',
+                                          output='交-箱份乙二', batch='交-批乙', liters=2, evidence='装箱实测-乙二'))
+            self.assertFalse(duplicate['ok'])
+            stale = store.apply(event('交-补测乙后', 'co_reading', '交-合压1', 4,
+                                      shares=['交-站份乙'], liters=1, evidence='容积仪-乙后'))
+            self.assertIn('已不在暂存位', stale['reason'])
+            cycle13 = event('交-启动13', 'start', '交-周期13', bunker='交-仓', path=['交-段1', '交-段2'],
+                            stage='交-暂存', fan='交-风机', crew='松组', reserve=13)
+            self.assertEqual(store.apply(cycle13)['reserved'], 13)
+            self.assertTrue(store.apply(event('交-结案13', 'finish', '交-周期13', 1))['ok'])
+            reading = event('交-补测甲丙丁', 'co_reading', '交-合压1', 4,
+                            shares=['交-站份甲', '交-站份丙', '交-站份丁'], liters=9, evidence='容积仪-甲丙丁')
+            measured = store.apply(reading)
+            self.assertTrue(measured['ok'])
+            self.assertEqual((measured['occupancy'], measured['allowance']), (9, 15))
+            cycle15 = event('交-启动15', 'start', '交-周期15', bunker='交-仓', path=['交-段1', '交-段2'],
+                            stage='交-暂存', fan='交-风机', crew='竹组', reserve=15)
+            self.assertEqual(store.apply(cycle15)['reserved'], 15)
+            # 原样重交已成功的装箱与补测、被退的读数，均返回已存回执
+            self.assertEqual(store.apply(events[-1]), loaded)
+            self.assertEqual(store.apply(reading), measured)
+            self.assertEqual(store.apply(events[-2]), rejected)
+            snapshot = report(store)
+            stage = index(snapshot['暂存位'])['交-暂存']
+            self.assertEqual((stage['occupied'], stage['reserved'], stage['allowance']), (9, 15, 0))
+            box = index(snapshot['容器'])['交-箱']
+            self.assertEqual([(line['share'], line['grams'], line['liters'], line['compaction'])
+                              for line in box['manifest']], [('交-箱份乙', 60, 2, '交-合压1')])
+            batch = index(snapshot['批次'])['交-批乙']
+            self.assertEqual([(p['place'], p['grams'], p['liters']) for p in batch['positions']],
+                             [('交-箱', 60, 2)])
+            group = index(snapshot['合压'])['交-合压1']
+            self.assertEqual((group['status'], group['occupancy']), ('正常', 9))
+            self.assertEqual([r['liters'] for r in group['readings']], [7, 6, 9])
+            self.assertEqual(group['bounds']['交-站份乙'], [3, 3])
+            self.assertEqual(group['loaded'][0]['share'], '交-站份乙')
+            self.assertConserved(snapshot)
+            self.assertTrue(store.audit()['ok'])
+
+    def test_group_observation_seals_remaining_bags_in_place(self):
+        events = handover_events()
+        with Store(self.path) as store:
+            for item in events:
+                store.apply(item)
+            observe = event('交-观察丙', 'observe', '交-批丙', 1, actual_category='疑似混类',
+                            evidence='留样-丙', order='交-隔离单丙',
+                            ranges=[{'share': '交-站份丙', 'scope': '交-范围丙', 'contact': '待复检'}])
+            receipt = store.apply(observe)
+            self.assertTrue(receipt['ok'])
+            self.assertEqual({entry['share'] for entry in receipt['affected']},
+                             {'交-站份甲', '交-站份丙', '交-站份丁'})
+            blocked = store.apply(event('交-装甲', 'load', '交-箱', 2, share='交-站份甲',
+                                        output='交-箱份甲', batch='交-批甲', liters=3, evidence='装箱实测-甲'))
+            self.assertFalse(blocked['ok'])
+            self.assertIn('封控', blocked['reason'])
+            late = store.apply(event('交-补测封控', 'co_reading', '交-合压1', 5,
+                                     shares=['交-站份甲', '交-站份丙', '交-站份丁'], liters=9,
+                                     evidence='容积仪-迟到'))
+            self.assertFalse(late['ok'])
+            snapshot = report(store)
+            stage = index(snapshot['暂存位'])['交-暂存']
+            self.assertEqual(stage['occupied'], 11)
+            group = index(snapshot['合压'])['交-合压1']
+            self.assertEqual((group['status'], group['sealed_order'], group['sealed_scope']),
+                             ('封控', '交-隔离单丙', '交-范围丙'))
+            self.assertEqual(index(snapshot['对象'])['交-隔离单丙']['kind'], '隔离单')
+            positions = {p['id']: p for b in snapshot['批次'] for p in b['positions']}
+            for bag in '甲丙丁':
+                share = positions[f'交-站份{bag}']
+                self.assertEqual((share['place'], share['state'], share['scope'], share['compact']),
+                                 ('交-暂存', '隔离待复检', '交-范围丙', '交-合压1'))
+            box = index(snapshot['容器'])['交-箱']
+            self.assertEqual([(line['share'], line['grams'], line['liters']) for line in box['manifest']],
+                             [('交-箱份乙', 60, 2)])
+            self.assertConserved(snapshot)
+            self.assertTrue(store.audit()['ok'])
+
+    def test_swap_attached_load_uses_group_ledger(self):
+        events = handover_events()
+        with Store(self.path) as store:
+            for item in events:
+                store.apply(item)
+            filled = store.apply(event('换-装甲', 'load', '交-箱', 2, share='交-站份甲',
+                                       output='交-箱份甲', batch='交-批甲', liters=8, evidence='装箱实测-甲'))
+            self.assertEqual(filled['container_state'], '满载')
+            swapped = store.apply(event('换-换箱', 'swap', '交-箱', 3, new='交-箱2',
+                                        load={'share': '交-站份丙', 'output': '交-箱份丙',
+                                              'batch': '交-批丙', 'liters': 2, 'evidence': '装箱实测-丙'}))
+            self.assertTrue(swapped['ok'])
+            self.assertEqual(swapped['loading']['group'], '交-合压1')
+            self.assertEqual(swapped['loading']['occupancy'], 5)
+            group = index(report(store)['合压'])['交-合压1']
+            self.assertEqual([entry['share'] for entry in group['loaded']],
+                             ['交-站份乙', '交-站份甲', '交-站份丙'])
+            self.assertEqual(group['occupancy'], 5)
+            self.assertConserved(report(store))
+            self.assertTrue(store.audit()['ok'])
+
+    def test_group_compaction_rejects_invalid_bags_and_readings(self):
+        events = handover_events()
+        head, tail = events[:-5], events[-5:]
+        shares = [f'交-站份{bag}' for bag in '甲乙丙丁']
+        with Store(self.path) as store:
+            for item in head:
+                self.assertTrue(store.apply(item)['ok'])
+
+            def co_compact(eid, **data):
+                return store.apply(event(eid, 'co_compact', '交-压实机', 1, **data))
+
+            receipt = co_compact('验-少袋', shares=shares[:1], record='验-录1', liters=3, evidence='凭')
+            self.assertIn('两到四袋', receipt['reason'])
+            receipt = co_compact('验-重袋', shares=[shares[0], shares[0]], record='验-录2', liters=3, evidence='凭')
+            self.assertIn('重复', receipt['reason'])
+            receipt = co_compact('验-超量', shares=shares, record='验-录3', liters=25, evidence='凭')
+            self.assertIn('不可超过', receipt['reason'])
+            self.assertTrue(store.apply(tail[0])['ok'])
+            receipt = store.apply(event('验-再压', 'co_compact', '交-压实机', 2,
+                                        shares=shares[:2], record='验-录4', liters=3, evidence='凭'))
+            self.assertIn('不具备合压条件', receipt['reason'])
+            single = store.apply(event('验-单压', 'compact', '交-压实机', 2, share='交-站份甲',
+                                       record='验-录5', success=True, liters=3, evidence='凭'))
+            self.assertFalse(single['ok'])
+            outside = store.apply(event('验-补外', 'co_reading', '交-合压1', 1,
+                                        shares=['交-站份甲', '交-站份戊'], liters=3, evidence='凭'))
+            self.assertIn('不在合压组', outside['reason'])
+            clash = store.apply(event('验-补总', 'co_reading', '交-合压1', 1,
+                                      shares=shares, liters=11, evidence='凭'))
+            self.assertIn('无法同时成立', clash['reason'])
+            # 新周期预留与站端实际接收共用同一占用口径：合压后净余 12 升
+            store.apply(event('验-闭门', 'door', '交-口', 2, opening='投料到位'))
+            store.apply(event('验-投料戊', 'deposit', '交-批戊', port='交-口', category='纸类',
+                              output='交-仓份戊', grams=30, liters=12))
+            store.apply(event('验-开门', 'door', '交-口', 3, opening='释放到位'))
+            started = store.apply(event('验-启动戊', 'start', '交-周期戊', bunker='交-仓',
+                                        path=['交-段1', '交-段2'], stage='交-暂存',
+                                        fan='交-风机', crew='松组', reserve=12))
+            self.assertEqual(started['reserved'], 12)
+            store.apply(event('验-释放戊', 'release', '交-周期戊', 1, evidence='实测-释放戊',
+                              share='交-仓份戊', output='交-管份戊', batch='交-批戊',
+                              grams=30, source_liters=12, liters=12))
+            store.apply(event('验-通过戊', 'move', '交-周期戊', 2, evidence='实测-通过戊',
+                              share='交-管份戊', output='交-末份戊', batch='交-批戊',
+                              grams=30, source_liters=12, liters=12, target='交-段2'))
+            arrived = store.apply(event('验-到达戊', 'arrive', '交-周期戊', 3, evidence='实测-到达戊',
+                                        share='交-末份戊', output='交-站份戊', batch='交-批戊',
+                                        grams=30, source_liters=12, liters=12, separator='交-分离器',
+                                        category='纸类', receipt='交-接收戊'))
+            self.assertTrue(arrived['accepted_normal'])
+            self.assertEqual(arrived['to'], '交-暂存')
+            self.assertEqual(index(report(store)['暂存位'])['交-暂存']['occupied'], 24)
             self.assertTrue(store.audit()['ok'])
 
     def test_demo_help_and_replay_detects_projection_difference(self):

@@ -52,7 +52,7 @@ def deposit(ctx):
 
 
 def observe(ctx):
-    from .station import isolate
+    from .station import group_of, isolate, seal_group
 
     batch = ctx.get(ctx.key, '批次')
     require(batch['state'] == '接受', '仅已接受物料可复核')
@@ -99,8 +99,12 @@ def observe(ctx):
             if item['cycle']:
                 state = '在途隔离' if contact != '混入' else '在途混物'
             if place and place['kind'] == '暂存位' and place['mode'] == '正常':
-                output = f'{scope}/{key}'
-                updated.append(isolate(ctx, item, output, state, scope))
+                group = group_of(ctx, item)
+                if group is not None:
+                    updated.extend(seal_group(ctx, group, state, scope, ctx.data['order']))
+                else:
+                    output = f'{scope}/{key}'
+                    updated.append(isolate(ctx, item, output, state, scope))
             else:
                 ledger.mark(ctx, item, state, scope)
                 updated.append({'share': key, 'place': item['place'], 'result': state})
