@@ -1,0 +1,738 @@
+{
+  "name": "转位单FIFO选定纸类并逐笔核销",
+  "setup": [
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "name": "取舍回归站"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "选-分离",
+      "kind": "separator",
+      "object": "分离器"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "state": "就绪"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "选-风机",
+      "kind": "fan",
+      "object": "站-风机"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "capacity": 10,
+        "mode": "隔离",
+        "separator": "分离器"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "选-建甲",
+      "kind": "stage",
+      "object": "甲"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "capacity": 6,
+        "mode": "隔离",
+        "separator": "分离器"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "选-建乙",
+      "kind": "stage",
+      "object": "乙"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "capacity": 30,
+        "category": "纸类"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "纸线-建仓",
+      "kind": "bunker",
+      "object": "纸仓"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "bunker": "纸仓",
+        "opening": "投料到位"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "纸线-建口",
+      "kind": "port",
+      "object": "纸口"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "actual": "开启",
+        "expected": "开启",
+        "group": "纸线-阀组1",
+        "origin": "纸仓",
+        "target": "纸节点"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "纸线-建段1",
+      "kind": "segment",
+      "object": "纸段1"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "actual": "开启",
+        "expected": "开启",
+        "group": "纸线-阀组2",
+        "origin": "纸节点",
+        "target": "分离器"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "纸线-建段2",
+      "kind": "segment",
+      "object": "纸段2"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "capacity": 20,
+        "category": "纸类",
+        "mode": "正常",
+        "separator": "分离器"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "纸线-建暂存",
+      "kind": "stage",
+      "object": "纸正常"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "capacity": 10,
+        "category": "纸类"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "纸线-建箱",
+      "kind": "container",
+      "object": "纸箱"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "capacity": 30,
+        "category": "玻璃类"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "玻线-建仓",
+      "kind": "bunker",
+      "object": "玻仓"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "bunker": "玻仓",
+        "opening": "投料到位"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "玻线-建口",
+      "kind": "port",
+      "object": "玻口"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "actual": "开启",
+        "expected": "开启",
+        "group": "玻线-阀组1",
+        "origin": "玻仓",
+        "target": "玻节点"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "玻线-建段1",
+      "kind": "segment",
+      "object": "玻段1"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "actual": "开启",
+        "expected": "开启",
+        "group": "玻线-阀组2",
+        "origin": "玻节点",
+        "target": "分离器"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "玻线-建段2",
+      "kind": "segment",
+      "object": "玻段2"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "capacity": 20,
+        "category": "玻璃类",
+        "mode": "正常",
+        "separator": "分离器"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "玻线-建暂存",
+      "kind": "stage",
+      "object": "玻正常"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "capacity": 10,
+        "category": "玻璃类"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "玻线-建箱",
+      "kind": "container",
+      "object": "玻箱"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "capacity": 30,
+        "category": "混类"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "混线-建仓",
+      "kind": "bunker",
+      "object": "混仓"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "bunker": "混仓",
+        "opening": "投料到位"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "混线-建口",
+      "kind": "port",
+      "object": "混口"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "actual": "开启",
+        "expected": "开启",
+        "group": "混线-阀组1",
+        "origin": "混仓",
+        "target": "混节点"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "混线-建段1",
+      "kind": "segment",
+      "object": "混段1"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "actual": "开启",
+        "expected": "开启",
+        "group": "混线-阀组2",
+        "origin": "混节点",
+        "target": "分离器"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "混线-建段2",
+      "kind": "segment",
+      "object": "混段2"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "capacity": 20,
+        "category": "混类",
+        "mode": "正常",
+        "separator": "分离器"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "混线-建暂存",
+      "kind": "stage",
+      "object": "混正常"
+    },
+    {
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "capacity": 10,
+        "category": "混类"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "混线-建箱",
+      "kind": "container",
+      "object": "混箱"
+    },
+    {
+      "at": "2026-04-12T07:50:00+08:00",
+      "data": {
+        "category": "混类",
+        "grams": 600,
+        "liters": 6,
+        "output": "隔废-批-仓份",
+        "port": "混口"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "隔废种-投料",
+      "kind": "deposit",
+      "object": "隔废-批"
+    },
+    {
+      "at": "2026-04-12T07:51:00+08:00",
+      "data": {
+        "opening": "释放到位"
+      },
+      "expect": 1,
+      "generation": 1,
+      "id": "隔废种-开门",
+      "kind": "door",
+      "object": "混口"
+    },
+    {
+      "at": "2026-04-12T07:52:00+08:00",
+      "data": {
+        "bunker": "混仓",
+        "crew": "回归造数班",
+        "fan": "站-风机",
+        "path": [
+          "混段1",
+          "混段2"
+        ],
+        "reserve": 1,
+        "stage": "混正常"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "隔废种-启动",
+      "kind": "start",
+      "object": "隔废种-周期"
+    },
+    {
+      "at": "2026-04-12T07:53:00+08:00",
+      "data": {
+        "batch": "隔废-批",
+        "evidence": "隔废种-释放证据",
+        "grams": 600,
+        "liters": 6,
+        "output": "隔废种-周期-管份",
+        "share": "隔废-批-仓份",
+        "source_liters": 6
+      },
+      "expect": 1,
+      "generation": 1,
+      "id": "隔废种-释放",
+      "kind": "release",
+      "object": "隔废种-周期"
+    },
+    {
+      "at": "2026-04-12T07:54:00+08:00",
+      "data": {
+        "batch": "隔废-批",
+        "evidence": "隔废种-通过证据",
+        "grams": 600,
+        "liters": 6,
+        "output": "隔废种-周期-末份",
+        "share": "隔废种-周期-管份",
+        "source_liters": 6,
+        "target": "混段2"
+      },
+      "expect": 2,
+      "generation": 1,
+      "id": "隔废种-通过",
+      "kind": "move",
+      "object": "隔废种-周期"
+    },
+    {
+      "at": "2026-04-12T07:55:00+08:00",
+      "data": {
+        "batch": "隔废-批",
+        "category": "混类",
+        "evidence": "隔废种-到达证据",
+        "grams": 600,
+        "liters": 6,
+        "output": "隔废-待转",
+        "receipt": "隔废种-接收单",
+        "separator": "分离器",
+        "share": "隔废种-周期-末份",
+        "source_liters": 6
+      },
+      "expect": 3,
+      "generation": 1,
+      "id": "隔废种-到达",
+      "kind": "arrive",
+      "object": "隔废种-周期"
+    },
+    {
+      "at": "2026-04-12T07:56:00+08:00",
+      "data": {},
+      "expect": 4,
+      "generation": 1,
+      "id": "隔废种-结案",
+      "kind": "finish",
+      "object": "隔废种-周期"
+    },
+    {
+      "at": "2026-04-12T07:57:00+08:00",
+      "data": {
+        "batch": "隔废-批",
+        "evidence": "隔废入甲-实测凭证",
+        "grams": 600,
+        "liters": 6,
+        "output": "甲-隔份",
+        "share": "隔废-待转",
+        "source_liters": 6
+      },
+      "expect": 1,
+      "generation": 1,
+      "id": "隔废入甲-隔离转位",
+      "kind": "place_pending",
+      "object": "甲"
+    },
+    {
+      "at": "2026-04-12T08:05:00+08:00",
+      "data": {
+        "category": "纸类",
+        "grams": 1000,
+        "liters": 10,
+        "output": "纸-批-仓份",
+        "port": "纸口"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "纸种-投料",
+      "kind": "deposit",
+      "object": "纸-批"
+    },
+    {
+      "at": "2026-04-12T08:06:00+08:00",
+      "data": {
+        "opening": "释放到位"
+      },
+      "expect": 1,
+      "generation": 1,
+      "id": "纸种-开门",
+      "kind": "door",
+      "object": "纸口"
+    },
+    {
+      "at": "2026-04-12T08:07:00+08:00",
+      "data": {
+        "bunker": "纸仓",
+        "crew": "回归造数班",
+        "fan": "站-风机",
+        "path": [
+          "纸段1",
+          "纸段2"
+        ],
+        "reserve": 1,
+        "stage": "纸正常"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "纸种-启动",
+      "kind": "start",
+      "object": "纸种-周期"
+    },
+    {
+      "at": "2026-04-12T08:08:00+08:00",
+      "data": {
+        "batch": "纸-批",
+        "evidence": "纸种-释放证据",
+        "grams": 1000,
+        "liters": 10,
+        "output": "纸种-周期-管份",
+        "share": "纸-批-仓份",
+        "source_liters": 10
+      },
+      "expect": 1,
+      "generation": 1,
+      "id": "纸种-释放",
+      "kind": "release",
+      "object": "纸种-周期"
+    },
+    {
+      "at": "2026-04-12T08:09:00+08:00",
+      "data": {
+        "batch": "纸-批",
+        "evidence": "纸种-通过证据",
+        "grams": 1000,
+        "liters": 10,
+        "output": "纸种-周期-末份",
+        "share": "纸种-周期-管份",
+        "source_liters": 10,
+        "target": "纸段2"
+      },
+      "expect": 2,
+      "generation": 1,
+      "id": "纸种-通过",
+      "kind": "move",
+      "object": "纸种-周期"
+    },
+    {
+      "at": "2026-04-12T08:10:00+08:00",
+      "data": {
+        "batch": "纸-批",
+        "category": "纸类",
+        "evidence": "纸种-到达证据",
+        "grams": 1000,
+        "liters": 10,
+        "output": "纸-待转份",
+        "receipt": "纸种-接收单",
+        "separator": "分离器",
+        "share": "纸种-周期-末份",
+        "source_liters": 10
+      },
+      "expect": 3,
+      "generation": 1,
+      "id": "纸种-到达",
+      "kind": "arrive",
+      "object": "纸种-周期"
+    },
+    {
+      "at": "2026-04-12T08:11:00+08:00",
+      "data": {},
+      "expect": 4,
+      "generation": 1,
+      "id": "纸种-结案",
+      "kind": "finish",
+      "object": "纸种-周期"
+    },
+    {
+      "at": "2026-04-12T08:15:00+08:00",
+      "data": {
+        "category": "玻璃类",
+        "grams": 600,
+        "liters": 6,
+        "output": "玻-批-仓份",
+        "port": "玻口"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "玻种-投料",
+      "kind": "deposit",
+      "object": "玻-批"
+    },
+    {
+      "at": "2026-04-12T08:16:00+08:00",
+      "data": {
+        "opening": "释放到位"
+      },
+      "expect": 1,
+      "generation": 1,
+      "id": "玻种-开门",
+      "kind": "door",
+      "object": "玻口"
+    },
+    {
+      "at": "2026-04-12T08:17:00+08:00",
+      "data": {
+        "bunker": "玻仓",
+        "crew": "回归造数班",
+        "fan": "站-风机",
+        "path": [
+          "玻段1",
+          "玻段2"
+        ],
+        "reserve": 1,
+        "stage": "玻正常"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "玻种-启动",
+      "kind": "start",
+      "object": "玻种-周期"
+    },
+    {
+      "at": "2026-04-12T08:18:00+08:00",
+      "data": {
+        "batch": "玻-批",
+        "evidence": "玻种-释放证据",
+        "grams": 600,
+        "liters": 6,
+        "output": "玻种-周期-管份",
+        "share": "玻-批-仓份",
+        "source_liters": 6
+      },
+      "expect": 1,
+      "generation": 1,
+      "id": "玻种-释放",
+      "kind": "release",
+      "object": "玻种-周期"
+    },
+    {
+      "at": "2026-04-12T08:19:00+08:00",
+      "data": {
+        "batch": "玻-批",
+        "evidence": "玻种-通过证据",
+        "grams": 600,
+        "liters": 6,
+        "output": "玻种-周期-末份",
+        "share": "玻种-周期-管份",
+        "source_liters": 6,
+        "target": "玻段2"
+      },
+      "expect": 2,
+      "generation": 1,
+      "id": "玻种-通过",
+      "kind": "move",
+      "object": "玻种-周期"
+    },
+    {
+      "at": "2026-04-12T08:20:00+08:00",
+      "data": {
+        "batch": "玻-批",
+        "category": "玻璃类",
+        "evidence": "玻种-到达证据",
+        "grams": 600,
+        "liters": 6,
+        "output": "玻-待转份",
+        "receipt": "玻种-接收单",
+        "separator": "分离器",
+        "share": "玻种-周期-末份",
+        "source_liters": 6
+      },
+      "expect": 3,
+      "generation": 1,
+      "id": "玻种-到达",
+      "kind": "arrive",
+      "object": "玻种-周期"
+    },
+    {
+      "at": "2026-04-12T08:21:00+08:00",
+      "data": {},
+      "expect": 4,
+      "generation": 1,
+      "id": "玻种-结案",
+      "kind": "finish",
+      "object": "玻种-周期"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-04-12T08:30:00+08:00",
+      "data": {
+        "categories": [
+          "纸类",
+          "玻璃类"
+        ],
+        "items": [
+          {
+            "allowed": [
+              "乙"
+            ],
+            "share": "甲-隔份"
+          },
+          {
+            "allowed": [
+              "甲"
+            ],
+            "share": "纸-待转份"
+          },
+          {
+            "allowed": [
+              "乙"
+            ],
+            "share": "玻-待转份"
+          }
+        ],
+        "order_ids": {
+          "玻璃类": "夹具-转位单-玻",
+          "纸类": "夹具-转位单-纸"
+        },
+        "policy": "wait_first"
+      },
+      "expect": 0,
+      "generation": 1,
+      "id": "夹具-申请",
+      "kind": "relocation_dispatch",
+      "object": "转位申请-现场"
+    },
+    {
+      "id": "夹具-确认1",
+      "kind": "relocation_confirm",
+      "object": "夹具-转位单-纸",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:35:00+08:00",
+      "data": {
+        "step": 1,
+        "share": "甲-隔份",
+        "source": "甲",
+        "destination": "乙",
+        "grams": 600,
+        "source_liters": 6,
+        "liters": 6,
+        "output": "夹具-乙隔份",
+        "batch": "隔废-批",
+        "evidence": "实测-甲6升整份搬至乙"
+      }
+    },
+    {
+      "id": "夹具-确认2",
+      "kind": "relocation_confirm",
+      "object": "夹具-转位单-纸",
+      "expect": 2,
+      "generation": 1,
+      "at": "2026-04-12T08:36:00+08:00",
+      "data": {
+        "step": 2,
+        "share": "纸-待转份",
+        "source": "站端隔离待转位",
+        "destination": "甲",
+        "grams": 1000,
+        "source_liters": 10,
+        "liters": 10,
+        "output": "夹具-甲纸份",
+        "batch": "纸-批",
+        "evidence": "实测-纸类10升整份入甲"
+      }
+    },
+    {
+      "id": "夹具-确认1",
+      "kind": "relocation_confirm",
+      "object": "夹具-转位单-纸",
+      "expect": 1,
+      "generation": 1,
+      "at": "2026-04-12T08:35:00+08:00",
+      "data": {
+        "step": 1,
+        "share": "甲-隔份",
+        "source": "甲",
+        "destination": "乙",
+        "grams": 600,
+        "source_liters": 6,
+        "liters": 6,
+        "output": "夹具-乙隔份",
+        "batch": "隔废-批",
+        "evidence": "实测-甲6升整份搬至乙"
+      }
+    }
+  ]
+}

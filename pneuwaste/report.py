@@ -42,4 +42,5 @@ def report(store):
                 '预留': [dict(row) for row in store.db.execute('SELECT * FROM reservations ORDER BY cycle')],
                 '设备占用': [dict(row) for row in store.db.execute('SELECT * FROM locks ORDER BY resource')],
                 '实物分录': [dict(row) for row in store.db.execute('SELECT * FROM movements ORDER BY seq')],
-                '封存更正': [obj for obj in objects if obj['kind'] == '封存更正单']}
+                '封存更正': [obj for obj in objects if obj['kind'] == '封存更正单'],
+                '转位单': [obj for obj in objects if obj['kind'] in ('转位单', '转位申请')]}

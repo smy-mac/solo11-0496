@@ -59,7 +59,7 @@ def parser():
     root = argparse.ArgumentParser(prog='python3 -B -m pneuwaste', description='城区地下气力垃圾收集作业台（离线）')
     commands = root.add_subparsers(dest='command', required=True, title='作业入口')
     for name, help_text in {'intake': '投料、蓄仓与隔离复检', 'convey': '管网预留、输送与接班',
-                            'station': '中央站接收、处置与换箱', 'demo': '执行三条跨系统演示',
+                            'station': '中央站接收、处置、换箱与转位单核销', 'demo': '执行三条跨系统演示',
                             'report': '输出一致快照和实物账', 'audit': '在空库重放并核对'}.items():
         item = commands.add_parser(name, help=help_text, description=help_text)
         item.add_argument('--db', required=True, metavar='路径', help='SQLite 数据库路径')

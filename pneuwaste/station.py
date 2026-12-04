@@ -1,6 +1,6 @@
 """中央站接收、压实、换箱和封存称重更正。"""
 
-from . import ledger
+from . import ledger, relocation
 from .store import instant, integer, require, text
 
 
@@ -229,6 +229,183 @@ def weigh(ctx):
             'container': box['id'], 'container_generation': box['generation']}
 
 
+def relocation_plan(ctx):
+    """一张转位单恢复一个类别：从当前位置拟出逐步整份搬运顺序。
+
+    事件对象即新转位单 ID（``expect: 0``）。拟单只登记裁定与步骤，
+    不移动实物、不占用隔离位、不改变输送额度；办不成也落单并明确答复。
+    """
+    category = text(ctx.data['category'], '转位目标类别')
+    require(relocation.pending_of_category(ctx, category),
+            f'{category} 当前没有站端隔离待转份额，无需开立转位单')
+    tokens = relocation.normalize_declarations(ctx, ctx.data['items'])
+    plan = relocation.build_plan(ctx, category, tokens, strict_coverage=True)
+    order_id = ctx.key
+    ctx.create(order_id, '转位单', category=category, state=plan['state'],
+               feasible=plan['feasible'], answer=plan['answer'], reason=plan.get('reason'),
+               blocked=plan.get('diagnosis'), slots=plan['slots'], queue=plan.get('queue'),
+               items=_declaration_snapshot(ctx.data['items']),
+               steps=plan['steps'], progress=0, policy='single', application=None,
+               selected=None, created_at=ctx.event['at'])
+    return {'order': order_id, 'category': category, 'feasible': plan['feasible'],
+            'state': plan['state'], 'answer': plan['answer'], 'reason': plan.get('reason'),
+            'steps': [relocation._public_step(step) for step in plan['steps']],
+            'progress': 0, 'total': len(plan['steps']), 'blocked': plan.get('diagnosis'),
+            'queue': plan.get('queue'), 'slots': plan['slots']}
+
+
+def _declaration_snapshot(declarations):
+    """把申请清单原样存入转位单对象（规范化校验已在规划阶段完成）。"""
+    return [{'share': entry['share'], 'allowed': list(entry['allowed'])} for entry in declarations]
+
+
+def relocation_dispatch(ctx):
+    """同一份现场申请对多个待转类别分别拟单，并按站内稳定取舍选定先恢复线。
+
+    事件对象是新的「转位申请」ID；可为每个类别用 ``order_ids`` 指定转位单 ID。
+    每个候选类别都生成一张安全拟单（可行或办不成），回执的 ``selection``
+    说明选定规则、各候选排队时刻与步数，值班员据此看清为何该类先恢复。
+    """
+    policy = ctx.data.get('policy', relocation.POLICY_WAIT_FIRST)
+    require(policy in relocation.POLICY_LABELS, '未知站内取舍策略')
+    declarations = ctx.data['items']
+    tokens_all = relocation.normalize_declarations(ctx, declarations)
+    raw_categories = ctx.data.get('categories')
+    if raw_categories is None:
+        categories = sorted({relocation.category_of(ctx, item['batch'])
+                             for item in ledger.holdings(ctx, 'place', ledger.PENDING)})
+    else:
+        require(isinstance(raw_categories, list) and raw_categories, '候选类别列表须非空')
+        categories = [text(category, '候选类别') for category in raw_categories]
+    order_ids = ctx.data.get('order_ids') or {}
+    require(isinstance(order_ids, dict), 'order_ids 须为类别到转位单编号的对象')
+
+    candidates = []
+    plans = {}
+    for category in categories:
+        category_pending = {item['id'] for item in relocation.pending_of_category(ctx, category)}
+        tokens = [token for token in tokens_all
+                  if token['from'] != ledger.PENDING or token['share'] in category_pending]
+        plan = relocation.build_plan(ctx, category, tokens, strict_coverage=False)
+        order_id = text(order_ids.get(category) or f'{ctx.key}/转位单/{category}', '转位单编号')
+        plans[category] = (plan, order_id)
+        candidates.append(relocation.candidate_summary(category, plan, order_id))
+
+    chosen = relocation.select_wait_first(candidates) if policy == relocation.POLICY_WAIT_FIRST else None
+    reason = relocation.selection_reason(policy, chosen, candidates)
+    chosen_category = chosen['category'] if chosen else None
+
+    application_id = ctx.key
+    ctx.create(application_id, '转位申请', policy=policy, categories=categories,
+               items=_declaration_snapshot(declarations), selection_policy=policy,
+               selected_category=chosen_category, selected_order=chosen['order'] if chosen else None,
+               selection_reason=reason,
+               candidates=[{key: candidate[key] for key in
+                            ('category', 'order', 'feasible', 'state', 'queue', 'step_count',
+                             'relocations', 'pending_steps', 'answer', 'reason')}
+                           for candidate in candidates],
+               created_at=ctx.event['at'])
+    orders = []
+    for category in categories:
+        plan, order_id = plans[category]
+        selected = chosen_category == category
+        ctx.create(order_id, '转位单', category=category,
+                   state='选定待执行' if selected and plan['feasible'] else
+                   ('拟成备选' if plan['feasible'] else '办不成'),
+                   feasible=plan['feasible'], answer=plan['answer'], reason=plan.get('reason'),
+                   blocked=plan.get('diagnosis'), slots=plan['slots'], queue=plan.get('queue'),
+                   items=_declaration_snapshot(declarations), steps=plan['steps'],
+                   progress=0, policy=policy, application=application_id, selected=selected,
+                   created_at=ctx.event['at'])
+        order_obj = ctx.find(order_id)
+        orders.append({'order': order_id, 'category': category, 'version': order_obj['version'],
+                       'feasible': plan['feasible'], 'state': '选定待执行' if selected and plan['feasible'] else
+                       ('拟成备选' if plan['feasible'] else '办不成'),
+                       'selected': selected, 'step_count': len(plan['steps']),
+                       'relocations': plan['relocations'], 'pending_steps': plan['pending_steps'],
+                       'steps': [relocation._public_step(step) for step in plan['steps']],
+                       'answer': plan['answer'], 'reason': plan.get('reason'),
+                       'queue': plan.get('queue'), 'slots': plan['slots']})
+    return {'application': application_id, 'policy': policy, 'selection_reason': reason,
+            'selected_category': chosen_category,
+            'selected_order': chosen['order'] if chosen else None,
+            'selection': {'policy': policy, 'rule': relocation.POLICY_LABELS[policy],
+                          'selected_category': chosen_category,
+                          'selected_order': chosen['order'] if chosen else None,
+                          'candidates': [{key: candidate[key] for key in
+                                          ('category', 'order', 'feasible', 'state', 'queue',
+                                           'steps', 'step_count', 'relocations', 'pending_steps',
+                                           'answer', 'reason')}
+                                         for candidate in candidates]},
+            'orders': orders}
+
+
+def relocation_confirm(ctx):
+    """值班员逐笔提交实测凭证，对着当前实物核销转位单的下一步。
+
+    核对顺序：单号与状态 → 步骤序号必须是下一笔 → 份额/来源/目的/允许
+    去向 → 当前实物位置与整份克数、升数读数 → 目的位剩余容积。全部通过
+    才走 ledger 双边分录并推进单上进度；任一不符整体回滚，进度不动。
+    同一事件 ID 原样重交由 Store 幂等返回原回执，不会二次入账。
+    """
+    order = ctx.get(ctx.key, '转位单')
+    require(order.get('feasible'), '该转位单已裁定办不成，没有可核销的搬运步骤')
+    step_no = integer(ctx.data['step'], '步骤序号', 1)
+    steps = order['steps']
+    require(1 <= step_no <= len(steps), '步骤序号超出转位单范围')
+    step = steps[step_no - 1]
+    require(step['status'] == 'pending', f'第 {step_no} 步已核销，不得重复入账')
+    require(step_no == order['progress'] + 1, '只能按拟单顺序核销当前下一笔')
+    require(order['state'] != '完成', '转位单已全部核销完成')
+
+    share_id = text(ctx.data['share'], '确认份额')
+    require(share_id == step['share'], '实测份额与拟单步骤不一致')
+    source = text(ctx.data['source'], '来源位')
+    destination = text(ctx.data['destination'], '目的位')
+    require(source == step['from'], '实测来源位与拟单步骤不一致')
+    require(destination == step['to'] and destination in step['allowed'],
+            '实测目的位不在该笔获准去向或与拟单不符')
+
+    item = ledger.share(ctx, share_id)
+    require(item['place'] == source, f'实物当前不在申报来源位：实际在 {item["place"]}')
+    batch = text(ctx.data['batch'], '父批次')
+    require(batch == item['batch'] == step['batch'], '父批次与实物谱系不符')
+    grams = integer(ctx.data['grams'], '整份克数', 1)
+    source_liters = integer(ctx.data['source_liters'], '来源整份升数', 1)
+    liters = integer(ctx.data['liters'], '目的整份升数', 1)
+    require(grams == item['grams'],
+            f'整份克数读数与当前实物不符：凭证 {grams} 克，账上 {item["grams"]} 克')
+    require(source_liters == item['liters'],
+            f'来源整份升数读数与当前实物不符：凭证 {source_liters} 升，账上 {item["liters"]} 升')
+
+    target = ctx.get(destination, '暂存位')
+    require(target['mode'] == '隔离', '转位目的位必须是隔离位')
+    free_liters = target['capacity'] - ledger.used(ctx, destination)
+    require(liters <= free_liters,
+            f'目的位剩余容积不足：{destination} 容量 {target["capacity"]} 升、'
+            f'当前仅剩 {free_liters} 升，本笔整份读数 {liters} 升')
+    evidence = text(ctx.data['evidence'], '实测凭证')
+    text(ctx.data['output'], '目的新份额')
+
+    result = ledger.measured(ctx, item, destination)
+
+    done_step = {**step, 'status': 'done', 'confirmed_at': ctx.event['at'],
+                 'evidence_ref': evidence, 'event': ctx.id, 'ledger': result}
+    new_steps = [done_step if index == step_no - 1 else item_step
+                 for index, item_step in enumerate(steps)]
+    progress = order['progress'] + 1
+    state = '完成' if progress == len(steps) else '执行中'
+    ctx.update(order, steps=new_steps, progress=progress, state=state,
+               last_confirm={'event': ctx.id, 'step': step_no, 'at': ctx.event['at'],
+                             'evidence_ref': evidence})
+    return {**result, 'order': ctx.key, 'step': step_no, 'progress': progress,
+            'total': len(steps), 'order_state': state, 'evidence_ref': evidence,
+            'destination_capacity': target['capacity'],
+            'destination_free_after': target['capacity'] - ledger.used(ctx, destination)}
+
+
 HANDLERS = {'separator': separator, 'press': press, 'stage': stage, 'arrive': arrive,
             'place_pending': place_pending, 'compact': compact, 'container': container,
-            'load': load, 'swap': swap, 'weigh': weigh}
+            'load': load, 'swap': swap, 'weigh': weigh,
+            'relocation_plan': relocation_plan, 'relocation_dispatch': relocation_dispatch,
+            'relocation_confirm': relocation_confirm}

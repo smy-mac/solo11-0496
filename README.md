@@ -9,13 +9,14 @@ python3 -B -m pneuwaste --help
 python3 -B -m pneuwaste intake --db /tmp/青苇-投料.sqlite --fixture fixtures/intake-normal.json
 python3 -B -m pneuwaste convey --db /tmp/青苇-输送.sqlite --fixture fixtures/convey-failure.json
 python3 -B -m pneuwaste station --db /tmp/青苇-站端.sqlite --fixture fixtures/station-normal.json
+python3 -B -m pneuwaste station --db /tmp/青苇-转位.sqlite --fixture fixtures/station-relocation.json
 python3 -B -m pneuwaste demo --db /tmp/青苇-演示.sqlite
 python3 -B -m pneuwaste report --db /tmp/青苇-演示.sqlite
 python3 -B -m pneuwaste audit --db /tmp/青苇-演示.sqlite
 python3 -B -m unittest discover -s tests -v
 ```
 
-六个独立夹具各用一个空库。`normal` 分别演示接纳、输送送达、接收压实装箱。`failure` 分别演示落料前异物拒收、部分通过后堵塞、压实失败后暂存占用。`demo` 在同一个库依次运行三条路径并输出完整明细。原样重跑同一夹具会返回已存回执。输出 `ok: false` 的业务裁定可与成功回执同时出现在夹具结果中，允许继续处理下一条记录。输入冲突、读写错误或非法事件外壳返回退出码 2，重放不一致时 `audit` 返回 1。
+六个基础夹具各用一个空库（另有 `fixtures/station-relocation.json` 演示转位单取舍与逐笔核销）。`normal` 分别演示接纳、输送送达、接收压实装箱。`failure` 分别演示落料前异物拒收、部分通过后堵塞、压实失败后暂存占用。`demo` 在同一个库依次运行三条路径并输出完整明细。原样重跑同一夹具会返回已存回执。输出 `ok: false` 的业务裁定可与成功回执同时出现在夹具结果中，允许继续处理下一条记录。输入冲突、读写错误或非法事件外壳返回退出码 2，重放不一致时 `audit` 返回 1。
 
 ## 事件格式
 
@@ -42,9 +43,39 @@ python3 -B -m unittest discover -s tests -v
 | `segment`、`valve`、`fan`、`start` | 校验有向相邻路径、阀位、互斥组、风机及站端容量，原子登记预留。 |
 | `release`、`move`、`interrupt`、`clean`、`resume`、`finish` | 记录实测离仓、相邻管段传输、最后确认位置、一次性清管回收和当前暂停版本续送。结案后释放设备占用和剩余额度。 |
 | `separator`、`press`、`stage`、`arrive`、`place_pending` | 实测到达才记站内质量。错类或混物进入隔离位，隔离位不足时先记隔离待转。相关类别在待转期间不能开启新周期。 |
+| `relocation_plan`、`relocation_dispatch`、`relocation_confirm` | 转位单拟单、多类别稳定取舍与逐笔实测核销。规划从实物当前位置求整份搬运序列，确认时核对来源、整份读数、允许去向和剩余容积，成功才经 `ledger` 双边分录并推进进度。详见「转位单」。 |
 | `compact`、`container`、`load`、`swap`、`weigh` | 压实与装箱实测、满载封存与新箱代次、称重归属及迟到差额。换箱可附带一笔明确实测的装箱动作以腾出暂存位。 |
 
 质量以整数克计，容积以整数升计。每次物料迁移输入来源份额 `share`、父批次 `batch`、新份额 `output`、`grams`、`source_liters` 和目的实测 `liters`。装箱使用整份合格压实批次，`liters` 是装箱实测读数。压实失败留存原质量和占用，压实成功改写容积并记录零克分录。预留从正常暂存位的净余量计算，换箱联动装箱按实际释放的暂存容积重算额度。迟到称重差额以封存时保留的克数为基准，附旧箱代次、称重证据、封存版本和责任人。
+
+## 转位单：挪开已隔离废料、逐笔核销恢复类别
+
+待转份额（`place = 站端隔离待转位`）只要还有一份属于某类别，`station.allowance` 对该类别正常暂存位就返回 0，`convey.start` 即使正常暂存位全空也会以「站端可预留容积不足或有隔离待转物料」拒绝新周期。转位单在不拆份、不设地面中转、不借正常暂存位过渡的前提下，先把挡路的已隔离整份实物在隔离位之间挪开，再把目标类别的全部待转整份落入隔离位；全部核销后该类别待转清零，新周期才放行。
+
+一张转位单只恢复一个类别。拟单事件 `relocation_plan` 的事件对象是新转位单编号（初建 `expect: 0`），`data` 为：
+
+```json
+{
+  "category": "纸类",
+  "items": [
+    {"share": "甲-隔份", "allowed": ["乙"]},
+    {"share": "纸-待转份", "allowed": ["甲"]}
+  ]
+}
+```
+
+`items` 是一次申请给出的可搬动有效整份实物清单，每条写明份额和它**允许放入**的隔离位。清单中当前在隔离位的份额是获准翻动的已隔离废料；当前在待转位的份额必须全部属于 `category`，且该类别每一份待转份额都必须在清单中出现（「选定类别的待转份额都得有去处」）。已在隔离位但未列入清单的实物按原位固定障碍计入容积。规划器（`pneuwaste/relocation.py`）从实物当前位置做确定性最短序列搜索：每一步的目的位在该步发生时必须能容纳整份（`现占用 + 整份升数 ≤ 容量`），落账后来源才结清；回执与转位单对象给出逐步 `from → to`、整份克数/升数和 `answer`。规划只读账，不占隔离位、不动额度。若不存在可行首步或完整序列，事件仍成功落单但 `feasible: false`、`state: "办不成"`，`blocked.first_moves` 逐笔列出目的位剩余与缺口，原位和待转余额照旧。
+
+同一份现场申请要同时比较多个排队类别时，用 `relocation_dispatch`（事件对象是新「转位申请」编号），`data` 额外给 `categories`（缺省取当前全部有待转份额的类别）、`order_ids`（各类别转位单编号）和 `policy`（缺省 `wait_first`）。处理器为每个类别各拟一张安全单（可行或办不成都落单），再按站内稳定取舍选定先恢复线。本站采用 **等得最久优先（FIFO）**：以每份待转份额进入待转位的到达事件时刻（`events.occurred_at`，并列时取事件序号、再取类别编号）为排队次序，在可行候选中选最早者。回执 `selection` 与 `selection_reason` 列出每个候选的最早待转时刻、步数、其中翻动已隔离废料次数和选定单号，值班员据此看清为何该类先恢复；未选定的可行单保存为 `拟成备选`，其类别继续待转、额度仍为 0。
+
+值班员逐笔提交实测凭证 `relocation_confirm`，事件对象是转位单编号，`expect` 取上次回执的对象版本，`data` 含 `step`（从 1 开始的拟单序号）、`share`、`source`、`destination`、`grams`、`source_liters`、`liters`、`output`、`batch`、`evidence`。每笔成功前对着当前实物核对：必须是单上的下一笔且尚未核销；份额当前位置等于 `source`；`destination` 等于拟单去向且在允许清单内；整份克数与来源升数读数等于账上余额；目的位 `容量 - 当前占用 ≥ 凭证目的升数`。全部通过才调用 `ledger.measured` 做来源扣减与目的入账（新份额 `parent` 指向上一份额，父批次、`scope` 谱系和隔离状态原样保留），随后只更新单上该步状态与进度；任一核对失败事务回滚，进度与实物账都不变。同一事件 ID 原样重交由事件身份幂等返回原回执；换 ID 重提已核销步骤会被业务守卫拒绝。
+
+两组现场条件已做成 `tests/test_relocation.py` 的临时 SQLite 回归（另附可直接 CLI 运行的 `fixtures/station-relocation.json`）：
+
+- **对调死局**：甲、乙各 8 升，甲内 4 升只许移乙、乙内 6 升只许移甲，另有 4 升纸类待转只能进乙。纸面对调后甲 6、乙 8，但三笔候选首步的目的位都放不下整份（乙仅剩 2、甲仅剩 4），拟单裁定「办不成」，并验证分录数、两处占用和待转余额不变、`audit` 一致。
+- **一条线取舍**：甲容量 10 内有 6 升实物（获准移到空的乙，乙容量 6）；纸类 10 升待转早排队且只能进甲，玻璃 6 升晚排队且只能进乙。FIFO 选定纸类：确认 `甲6→乙` 后确认 `纸10→甲`，纸类新周期 `start` 放行，随后提交的玻璃新周期仍以「有隔离待转物料」被拒；玻璃备选单保持 `拟成备选`。
+- **中途交接**：纸类顺序确认第一步（甲 6 升搬乙）后，另一班组用旧 `place_pending` 向甲放入无关 4 升织物待转；再确认纸类最后一步时甲仅剩 6 升，回执以「目的位剩余容积不足……当前仅剩 6 升」退回。核查乙内 6 升与甲内 4 升都在、纸类 10 升仍完整待转、纸类新周期仍被拦；用当前份额 ID 重新拟单，诊断按甲 `used=4/free=6` 计算并裁定办不成。
+- **幂等与重放**：一笔成功确认原样重交返回同一回执，`movements` 中该事件始终只有来源负、目的正两条（如 `甲 -600/-6` 与 `乙 +600/+6`），转位单进度只推进一次；`Store.audit()` 与 CLI `audit` 全表一致。原有单笔 `place_pending` 路径和六个旧夹具的回归仍由 `tests/test_operations.py` 全量覆盖。
 
 ## 演示核对
 
