@@ -39,6 +39,7 @@ def report(store):
                   'grams': sum(item['grams'] for item in ledger.holdings(ctx, 'place', box['id']))}
                  for box in objects if box['kind'] == '容器']
         return {'批次': batches, '暂存位': stages, '容器': boxes, '事件': events, '对象': objects,
+                '凭证': [obj for obj in objects if obj['kind'] == '凭证'],
                 '预留': [dict(row) for row in store.db.execute('SELECT * FROM reservations ORDER BY cycle')],
                 '设备占用': [dict(row) for row in store.db.execute('SELECT * FROM locks ORDER BY resource')],
                 '实物分录': [dict(row) for row in store.db.execute('SELECT * FROM movements ORDER BY seq')],

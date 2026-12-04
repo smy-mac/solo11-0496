@@ -7,6 +7,7 @@
 ```sh
 python3 -B -m pneuwaste --help
 python3 -B -m pneuwaste intake --db /tmp/青苇-投料.sqlite --fixture fixtures/intake-normal.json
+python3 -B -m pneuwaste intake --db /tmp/青苇-凭证.sqlite --fixture fixtures/intake-voucher.json
 python3 -B -m pneuwaste convey --db /tmp/青苇-输送.sqlite --fixture fixtures/convey-failure.json
 python3 -B -m pneuwaste station --db /tmp/青苇-站端.sqlite --fixture fixtures/station-normal.json
 python3 -B -m pneuwaste demo --db /tmp/青苇-演示.sqlite
@@ -15,7 +16,7 @@ python3 -B -m pneuwaste audit --db /tmp/青苇-演示.sqlite
 python3 -B -m unittest discover -s tests -v
 ```
 
-六个独立夹具各用一个空库。`normal` 分别演示接纳、输送送达、接收压实装箱。`failure` 分别演示落料前异物拒收、部分通过后堵塞、压实失败后暂存占用。`demo` 在同一个库依次运行三条路径并输出完整明细。原样重跑同一夹具会返回已存回执。输出 `ok: false` 的业务裁定可与成功回执同时出现在夹具结果中，允许继续处理下一条记录。输入冲突、读写错误或非法事件外壳返回退出码 2，重放不一致时 `audit` 返回 1。
+七个独立夹具各用一个空库。`normal` 分别演示接纳、输送送达、接收压实装箱。`failure` 分别演示落料前异物拒收、部分通过后堵塞、压实失败后暂存占用。`intake-voucher` 演示整车凭证签发、为承诺保留空间和一次性核销。`demo` 在同一个库依次运行三条路径并输出完整明细。原样重跑同一夹具会返回已存回执。输出 `ok: false` 的业务裁定可与成功回执同时出现在夹具结果中，允许继续处理下一条记录。输入冲突、读写错误或非法事件外壳返回退出码 2，重放不一致时 `audit` 返回 1。
 
 ## 事件格式
 
@@ -37,7 +38,7 @@ python3 -B -m unittest discover -s tests -v
 
 | 操作 | 主要记录与裁定 |
 | --- | --- |
-| `bunker`、`port`、`door`、`deposit` | 门阀读数、蓄仓类别、占仓容积和投料裁定。放料前异物可通过投料记录的 `foreign` 标注。 |
+| `bunker`、`port`、`door`、`voucher`、`deposit` | 门阀读数、蓄仓类别、占仓容积和投料裁定。放料前异物可通过投料记录的 `foreign` 标注。`voucher` 签发一次性整车投料凭证，`deposit` 带 `voucher` 字段核销。 |
 | `observe`、`correct`、`reinspect` | 隔离单、接触范围、类别声明和复检。范围可选某份额及后代，或用 `descendants: false` 只指该份额剩余余额。迟到观察会保留原放行并追加复核。 |
 | `segment`、`valve`、`fan`、`start` | 校验有向相邻路径、阀位、互斥组、风机及站端容量，原子登记预留。 |
 | `release`、`move`、`interrupt`、`clean`、`resume`、`finish` | 记录实测离仓、相邻管段传输、最后确认位置、一次性清管回收和当前暂停版本续送。结案后释放设备占用和剩余额度。 |
@@ -45,6 +46,8 @@ python3 -B -m unittest discover -s tests -v
 | `compact`、`container`、`load`、`swap`、`weigh` | 压实与装箱实测、满载封存与新箱代次、称重归属及迟到差额。换箱可附带一笔明确实测的装箱动作以腾出暂存位。 |
 
 质量以整数克计，容积以整数升计。每次物料迁移输入来源份额 `share`、父批次 `batch`、新份额 `output`、`grams`、`source_liters` 和目的实测 `liters`。装箱使用整份合格压实批次，`liters` 是装箱实测读数。压实失败留存原质量和占用，压实成功改写容积并记录零克分录。预留从正常暂存位的净余量计算，换箱联动装箱按实际释放的暂存容积重算额度。迟到称重差额以封存时保留的克数为基准，附旧箱代次、称重证据、封存版本和责任人。
+
+整车凭证只占用接纳能力：签发时登记类别、承诺升数和可用投料口（须已登记并通向同类别蓄仓），无物料入仓。凭证是到场兑现的接纳承诺，不是确定的卸料地点——每车到场时经所列投料口之一整车落入一个蓄仓，同一仓的多个口只算一处空间。每次签发、日常投料和核销都按当前实物占用（来源余量）重算全部未核销凭证能否同时兑现；会挤占承诺空间的日常投料被退回，没有未核销凭证时日常投料沿用原有裁定。核销仍走实测投料，门阀、类别、异物和实际仓容照常检查，实测升数不得超过签发量；成功即一次性用掉整张凭证，剩余升数不再保留，失败的投料不消耗凭证。
 
 ## 演示核对
 

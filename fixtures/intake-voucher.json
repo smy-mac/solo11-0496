@@ -1,0 +1,171 @@
+{
+  "name": "整车凭证签发、保留空间与一次性核销",
+  "setup": [
+    {
+      "id": "凭-仓1",
+      "kind": "bunker",
+      "object": "凭-仓1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "category": "纸类",
+        "capacity": 10
+      }
+    },
+    {
+      "id": "凭-仓2",
+      "kind": "bunker",
+      "object": "凭-仓2",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "category": "纸类",
+        "capacity": 10
+      }
+    },
+    {
+      "id": "凭-口1",
+      "kind": "port",
+      "object": "凭-口1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "bunker": "凭-仓1",
+        "opening": "投料到位"
+      }
+    },
+    {
+      "id": "凭-口2",
+      "kind": "port",
+      "object": "凭-口2",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:00:00+08:00",
+      "data": {
+        "bunker": "凭-仓2",
+        "opening": "投料到位"
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": "凭-签1",
+      "kind": "voucher",
+      "object": "凭-证1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:01:00+08:00",
+      "data": {
+        "category": "纸类",
+        "liters": 6,
+        "ports": ["凭-口1", "凭-口2"]
+      }
+    },
+    {
+      "id": "凭-签2",
+      "kind": "voucher",
+      "object": "凭-证2",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:02:00+08:00",
+      "data": {
+        "category": "纸类",
+        "liters": 6,
+        "ports": ["凭-口1", "凭-口2"]
+      }
+    },
+    {
+      "id": "凭-签3",
+      "kind": "voucher",
+      "object": "凭-证3",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:03:00+08:00",
+      "data": {
+        "category": "纸类",
+        "liters": 6,
+        "ports": ["凭-口1", "凭-口2"]
+      }
+    },
+    {
+      "id": "凭-散1",
+      "kind": "deposit",
+      "object": "凭-批1",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:04:00+08:00",
+      "data": {
+        "port": "凭-口1",
+        "category": "纸类",
+        "output": "凭-份1",
+        "grams": 50,
+        "liters": 5
+      }
+    },
+    {
+      "id": "凭-车1",
+      "kind": "deposit",
+      "object": "凭-批2",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:05:00+08:00",
+      "data": {
+        "port": "凭-口1",
+        "category": "纸类",
+        "output": "凭-份2",
+        "grams": 60,
+        "liters": 6,
+        "voucher": "凭-证1"
+      }
+    },
+    {
+      "id": "凭-散2",
+      "kind": "deposit",
+      "object": "凭-批3",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:06:00+08:00",
+      "data": {
+        "port": "凭-口2",
+        "category": "纸类",
+        "output": "凭-份3",
+        "grams": 40,
+        "liters": 4
+      }
+    },
+    {
+      "id": "凭-散3",
+      "kind": "deposit",
+      "object": "凭-批4",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:07:00+08:00",
+      "data": {
+        "port": "凭-口2",
+        "category": "纸类",
+        "output": "凭-份4",
+        "grams": 50,
+        "liters": 5
+      }
+    },
+    {
+      "id": "凭-车2",
+      "kind": "deposit",
+      "object": "凭-批5",
+      "expect": 0,
+      "generation": 1,
+      "at": "2026-04-12T08:08:00+08:00",
+      "data": {
+        "port": "凭-口2",
+        "category": "纸类",
+        "output": "凭-份5",
+        "grams": 66,
+        "liters": 6,
+        "voucher": "凭-证2"
+      }
+    }
+  ]
+}
